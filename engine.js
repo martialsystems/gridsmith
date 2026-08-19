@@ -53,16 +53,37 @@ export function gridDimsForMaxEdge(srcW, srcH, maxEdge, hardMax = MAX_GRID_SIZE)
  */
 export const MIN_SPLIT_RANGE = 16;
 
-export function hexToRgb(hex) {
-  let h = String(hex).replace("#", "").toLowerCase();
+export const PIXEL_HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+export function normalizePixelColor(p) {
+  if (p === null || p === undefined || p === "" || p === "transparent") return null;
+  if (typeof p !== "string") throw new Error("Invalid pixel color (expected hex string or null)");
+  const s = p.trim();
+  if (s === "transparent") return null;
+  if (!PIXEL_HEX_RE.test(s)) {
+    throw new Error(`Invalid pixel color "${p}" (use #rgb, #rrggbb, or #rrggbbaa)`);
+  }
+  // normalize #rgb → #rrggbb lowercase for consistent SVG / palette
+  let h = s.slice(1).toLowerCase();
   if (h.length === 3) {
     h = h
       .split("")
       .map((c) => c + c)
       .join("");
   }
-  const n = parseInt(h, 16);
-  if (Number.isNaN(n)) return [0, 0, 0];
+  if (h.length === 8) {
+    // drop alpha for grid cells (opaque art); keep rgb only
+    h = h.slice(0, 6);
+  }
+  return `#${h}`;
+}
+
+export function hexToRgb(hex) {
+  const normalized = normalizePixelColor(hex);
+  if (normalized == null) {
+    throw new Error("Invalid pixel color (expected hex string)");
+  }
+  const n = parseInt(normalized.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
@@ -639,31 +660,6 @@ export function gridToJson(grid, pretty = false) {
     format: "pixel-studio-v1",
   };
   return pretty ? JSON.stringify(body, null, 2) : JSON.stringify(body);
-}
-
-const PIXEL_HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-
-function normalizePixelColor(p) {
-  if (p === null || p === undefined || p === "" || p === "transparent") return null;
-  if (typeof p !== "string") throw new Error("Invalid pixel color (expected hex string or null)");
-  const s = p.trim();
-  if (s === "transparent") return null;
-  if (!PIXEL_HEX_RE.test(s)) {
-    throw new Error(`Invalid pixel color "${p}" (use #rgb, #rrggbb, or #rrggbbaa)`);
-  }
-  // normalize #rgb → #rrggbb lowercase for consistent SVG / palette
-  let h = s.slice(1).toLowerCase();
-  if (h.length === 3) {
-    h = h
-      .split("")
-      .map((c) => c + c)
-      .join("");
-  }
-  if (h.length === 8) {
-    // drop alpha for grid cells (opaque art); keep rgb only
-    h = h.slice(0, 6);
-  }
-  return `#${h}`;
 }
 
 export function parseGridJson(raw) {

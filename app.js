@@ -14,6 +14,7 @@ import {
   gridToSvg,
   gridToJson,
   gridDimsForMaxEdge,
+  parseGridJson,
 } from "./engine.js";
 
 const STORAGE_KEY = "gridsmith_v2";
@@ -286,8 +287,16 @@ function persist() {
         autoUpdatePalette: state.autoUpdatePalette,
       }),
     );
-  } catch {
-    /* ignore */
+  } catch (err) {
+    const name = err && err.name;
+    const quota =
+      name === "QuotaExceededError" ||
+      name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+      (err && (err.code === 22 || err.code === 1014));
+    setStatus(
+      quota ? "Could not save: browser storage is full" : "Could not save local copy",
+      "err",
+    );
   }
 }
 
@@ -296,18 +305,21 @@ function hydrate() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
-    if (data.width && data.height && Array.isArray(data.pixels)) {
-      state.grid = {
-        width: data.width,
-        height: data.height,
-        pixels: data.pixels.map((p) =>
-          p === null || p === undefined || p === "" || p === "transparent" ? null : p,
-        ),
-      };
-      state.gridSize =
-        typeof data.gridSize === "number"
-          ? data.gridSize
-          : Math.max(data.width, data.height);
+    if (data.width != null || data.height != null || Array.isArray(data.pixels)) {
+      try {
+        state.grid = parseGridJson({
+          width: data.width,
+          height: data.height,
+          pixels: data.pixels,
+        });
+        state.gridSize =
+          typeof data.gridSize === "number"
+            ? data.gridSize
+            : Math.max(state.grid.width, state.grid.height);
+      } catch {
+        state.grid = emptyGrid(16, 16);
+        state.gridSize = 16;
+      }
     }
     if (Array.isArray(data.palette) && data.palette.length) {
       state.palette = data.palette;
@@ -381,7 +393,7 @@ function draw() {
   }
 
   // Pixel-perfect path for large grids
-  if (c <= 2 || w * h >= 128 * 128) {
+  if (c <= 2 || Math.max(w, h) >= 128) {
     const tmp = document.createElement("canvas");
     tmp.width = w;
     tmp.height = h;
@@ -438,8 +450,7 @@ function draw() {
   }
 
   el.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-  el.gridLabel.textContent =
-    `${w}×${h}` + (w >= 128 ? " · large canvas" : "");
+  updateGridLabel();
 }
 
 function updateActiveColorUi() {
