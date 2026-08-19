@@ -240,11 +240,17 @@ export function extractPaletteFromImageData(imageData, options = {}) {
 
   if (samples.length === 0) return ["#000000", "#ffffff"];
 
-  // Exact passthrough for discrete sprites (≤ cap unique colors)
+  // Sampled unique ≤ cap: scan every opaque pixel and return exact hexes.
+  // Median-cut only when the full unique set exceeds maxColors.
   if (unique.size > 0 && unique.size <= maxColors) {
-    // Prefer full-image unique when small enough to scan fully
-    if (total <= maxSamples * 2 || step === 1) {
-      return [...unique.keys()]
+    const exact = new Map();
+    for (let i = 0; i < total; i++) {
+      const si = i * 4;
+      if (data[si + 3] < alphaThreshold) continue;
+      exact.set(`${data[si]},${data[si + 1]},${data[si + 2]}`, true);
+    }
+    if (exact.size > 0 && exact.size <= maxColors) {
+      return [...exact.keys()]
         .map((k) => {
           const [r, g, b] = k.split(",").map(Number);
           return rgbToHex(r, g, b).toLowerCase();

@@ -180,6 +180,9 @@ const state = {
   isReprocessing: false,
 };
 
+/** Monotonic reprocess job id. Stale awaits must not apply. */
+let reprocessJobId = 0;
+
 const el = {
   canvas: document.getElementById("pixel-canvas"),
   scroll: document.getElementById("canvas-scroll"),
@@ -604,8 +607,10 @@ function resizeCentered(tw, th) {
 
 async function reprocessSource({ maxEdge, forceExtract } = {}) {
   if (!state.sourceDataUrl) return;
+  const prevGridSize = state.gridSize;
   const edge =
     maxEdge ?? state.gridSize ?? Math.max(state.grid.width, state.grid.height);
+  const jobId = ++reprocessJobId;
   state.gridSize = edge;
   const extract = forceExtract ?? state.autoUpdatePalette;
   state.isReprocessing = true;
@@ -618,11 +623,12 @@ async function reprocessSource({ maxEdge, forceExtract } = {}) {
       width,
       height,
       maxColors: targetPaletteSize(),
-      // Grid already matches image aspect — fill cells, no letterbox matte.
+      // Grid already matches image aspect: fill cells, no letterbox matte.
       fit: "stretch",
       extractPalette: extract,
       palette: extract ? undefined : state.palette,
     });
+    if (jobId !== reprocessJobId) return;
     if (maxEdge == null) pushHistory();
     state.grid = result.grid;
     if (extract || result.extracted) {
@@ -639,8 +645,12 @@ async function reprocessSource({ maxEdge, forceExtract } = {}) {
     renderPresets();
     setStatus(`${width}×${height} · image aspect`, "ok");
   } catch (err) {
-    setStatus(err instanceof Error ? err.message : "Reprocess failed", "err");
+    if (jobId === reprocessJobId) {
+      state.gridSize = prevGridSize;
+      setStatus(err instanceof Error ? err.message : "Reprocess failed", "err");
+    }
   } finally {
+    if (jobId !== reprocessJobId) return;
     state.isReprocessing = false;
     el.linkedBusy.hidden = true;
     el.importLabel.textContent = "Import image → analyze palette";
