@@ -26,7 +26,7 @@ Full docs: **[Gridsmith Wiki](https://github.com/martialsystems/gridsmith/wiki)*
 
 This GitHub repo is the **open frontend / library**. The production API and
 Martial Games site remain under Martial Systems LLC / Martial Games hosting.
-Self-hosted forks are welcome under MIT; they are **not** the official endpoint.
+Self-hosted forks are welcome under the MIT + NO CLAUDE License (MITNC-1.0); they are **not** the official endpoint.
 
 Play free games on [Martial Games](https://martialgames.net/) — Gridsmith is one
 of the tools on that site.
@@ -51,7 +51,7 @@ Use `favicon.svg` for tabs and in-app chrome; use `icon.jpg` where a bitmap is r
 | `engine.js` | Palette extract, quantize, flood fill, `gridToSvg` / `gridToJson` |
 | `favicon.svg` / `icon.jpg` / `mark.svg` | Product mark |
 | `Gridsmith-API-Guide.pdf` | How to call the **hosted** API (same doc as production) |
-| `LICENSE` | MIT |
+| `LICENSE` | MIT + NO CLAUDE License (MITNC-1.0) |
 | `NOTICE` | Product + PICO-8-style palette note |
 
 **Not included:** Cloudflare Functions, site deploy, analytics, game clients.
@@ -112,5 +112,5 @@ Or build a grid yourself and POST JSON to the official API (see PDF).
 
 ## License
 
-MIT — see `LICENSE`.  
+MIT + NO CLAUDE License (MITNC-1.0) — see `LICENSE`.  
 © 2026 Martial Systems LLC. Martial Games: https://martialgames.net/
