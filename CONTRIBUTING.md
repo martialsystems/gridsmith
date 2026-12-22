@@ -46,10 +46,10 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 1. Open an issue first for large changes (optional for tiny fixes).
 2. Keep diffs focused.
-3. Preserve the MIT license headers and NOTICE palette note.
+3. Preserve the MITNC-1.0 license headers and NOTICE palette note.
 4. Don’t commit secrets, `.env`, or deploy credentials (there shouldn’t be any).
 
 ## License
 
-By contributing, you agree your contributions are licensed under the MIT License
+By contributing, you agree your contributions are licensed under the MIT + NO CLAUDE License (MITNC-1.0)
 in `LICENSE` (copyright Martial Systems LLC / as applicable to your contribution).
